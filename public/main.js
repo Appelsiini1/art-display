@@ -19,6 +19,7 @@ const fileEL = document.getElementById("file");
 const ratingEL = document.getElementById("rating");
 const dimensionsEL = document.getElementById("dimensions");
 const idEL = document.getElementById("file-id");
+const clockEL = document.getElementById("clock");
 
 function getClassList(elementID) {
   return document.getElementById(elementID).classList;
@@ -228,6 +229,14 @@ function slideHandler() {
   setFileDetails(fadeInID);
 }
 
+function updateClock() {
+  const now = new Date();
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  clockEL.innerText = `${hours}:${minutes}:${seconds}`;
+}
+
 async function initPage() {
   console.log(window.screen.availHeight);
   console.log(window.screen.availWidth);
@@ -243,6 +252,7 @@ async function initPage() {
     getClassList("img-A").remove("hidden");
     getClassList("img-A").remove("fadeInImage");
   }, fadeDelay);
+  updateClock();
 }
 
 function imageGetInit() {
@@ -262,4 +272,5 @@ function imageGetInit() {
 
 initPage();
 window.setInterval(slideHandler, slideInterval * 1000);
+window.setInterval(updateClock, 1000);
 window.setTimeout(imageGetInit, (slideInterval / 2) * 1000);
