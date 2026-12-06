@@ -42,15 +42,20 @@ def main() -> int:
             execution_mode=settings.execution_mode,
             model_names=settings.model_names,
             min_confidence=args.min_confidence,
+            limit=settings.limit,
             log_level=settings.log_level,
         )
 
     if args.limit is not None and args.limit < 0:
         raise ValueError("--limit must be zero or a positive integer.")
 
+    effective_limit = args.limit if args.limit is not None else settings.limit
+    if effective_limit == 0:
+        effective_limit = None
+
     LOGGER.info("Starting tagger foundation in %s mode against %s", settings.execution_mode, settings.image_root)
     orchestrator = bootstrap_tagger(settings)
-    processed_images = orchestrator.process_directory(settings.image_root, limit=args.limit)
+    processed_images = orchestrator.process_directory(settings.image_root, limit=effective_limit)
     LOGGER.info("Processed %s images", len(processed_images))
     return 0
 

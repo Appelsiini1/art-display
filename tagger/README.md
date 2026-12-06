@@ -60,6 +60,7 @@ Environment variables used by the service:
 - `TAGGER_EXECUTION_MODE`
 - `TAGGER_MODELS`
 - `TAGGER_MIN_CONFIDENCE`
+- `TAGGER_LIMIT` — maximum images per run; empty or `0` means no limit
 
 ## Model provenance
 

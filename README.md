@@ -59,6 +59,7 @@ POSTGRES_DB=artdisplay
 IMAGE_ROOT="/path/to/your/archive/root"
 IGNORE_TAGS=""
 LOG_LEVEL="info"
+TAGGER_LIMIT="0"
 ```
 
 Then start the full stack with Docker Compose:
@@ -106,4 +107,3 @@ docker compose -f docker-compose.yml config
 - [scanner/README.md](scanner/README.md) — ingestion pipeline and XMP processing
 - [public/README.md](public/README.md) — frontend and browser UI
 - [kiosk/README.md](kiosk/README.md) — kiosk setup and launch details
- 
