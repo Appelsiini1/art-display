@@ -5,3 +5,4 @@ pillow
 huggingface_hub
 safetensors
 psycopg[binary]>=3.2,<4
+transformers>=4.36.2

@@ -73,6 +73,50 @@
           </tbody>
         </table>
       </section>
+
+      <section class="settings-panel" id="tagger-settings-panel">
+        <div class="settings-row">
+          <h2>Tagger Artist Profiles</h2>
+        </div>
+        <div id="tagger-profile-status" class="status-message" aria-live="polite"></div>
+        <div class="settings-row">
+          <label for="tagger-profile-name">New profile</label>
+          <input id="tagger-profile-name" type="text" placeholder="Profile name" />
+          <button id="tagger-create-profile-button" type="button">Create</button>
+        </div>
+        <div class="settings-row">
+          <label for="tagger-artist-select">Artist folder</label>
+          <select id="tagger-artist-select"></select>
+        </div>
+        <div class="settings-row">
+          <label for="tagger-artist-profile-select">Assigned profile</label>
+          <select id="tagger-artist-profile-select"></select>
+          <button id="tagger-assign-profile-button" type="button">Assign</button>
+          <button id="tagger-unassign-profile-button" type="button">Use default</button>
+        </div>
+        <table class="metadata-table">
+          <thead><tr><th>Artist folder</th><th>Profile</th></tr></thead>
+          <tbody id="tagger-artists-body"></tbody>
+        </table>
+        <div class="settings-row">
+          <label for="tagger-weight-profile-select">Profile</label>
+          <select id="tagger-weight-profile-select"></select>
+          <label for="tagger-weight-model-select">Model</label>
+          <select id="tagger-weight-model-select"><option value="eva-02">EVA-02</option><option value="joytag">JoyTag</option></select>
+          <label for="tagger-weight-value">Weight</label>
+          <input id="tagger-weight-value" type="number" min="0" step="0.05" value="0.5" />
+          <button id="tagger-save-weight-button" type="button">Save weight</button>
+        </div>
+        <div class="settings-row">
+          <label for="tagger-threshold-model-select">Model</label>
+          <select id="tagger-threshold-model-select"><option value="eva-02">EVA-02</option><option value="joytag">JoyTag</option></select>
+          <label for="tagger-threshold-category-select">Category</label>
+          <select id="tagger-threshold-category-select"><option value="general">General</option><option value="character">Character</option><option value="rating">Rating</option></select>
+          <label for="tagger-threshold-value">Threshold</label>
+          <input id="tagger-threshold-value" type="number" min="0" max="1" step="0.01" value="0.35" />
+          <button id="tagger-save-threshold-button" type="button">Save threshold</button>
+        </div>
+      </section>
     </main>
 
     <script src="/settings.js"></script>

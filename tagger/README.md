@@ -62,6 +62,35 @@ Environment variables used by the service:
 - `TAGGER_MIN_CONFIDENCE`
 - `TAGGER_LIMIT` — maximum images per run; empty or `0` means no limit
 
+## Runtime configuration
+
+- `TAGGER_LIMIT`: maximum images per run. Empty or `0` means unlimited; positive values stop processing after that many images.
+- `TAGGER_EVA_MODEL`: EVA-02 Hugging Face model repository name.
+- `TAGGER_JOYTAG_MODEL`: JoyTag Hugging Face model repository name.
+- `TAGGER_DEVICE`: set to `cpu` or allow the default CUDA/ROCm detection behavior.
+- `LOG_LEVEL`: accepts `debug`, `info`, `warning`, `error`, `critical`, or `notset`.
+
+JoyTag supplies general and character scores in this integration. Ratings are supplied and approved only by EVA-02.
+
+## Artist profiles
+
+At startup, the tagger discovers exact first-level folders below `TAGGER_IMAGE_ROOT` and stores them in `tagger_discovered_artists`. Each folder can be assigned to a centralized profile through the settings API/UI.
+
+Unassigned artist folders use the default/balanced profile. Nested folders do not change the resolved artist name.
+
+Profiles control model weights by model name and optional model version. Thresholds are configured independently for general and character categories, with rating thresholds applying only to EVA-02.
+
+## Recalculation
+
+Approved tags can be regenerated from retained raw evidence without loading or running the models:
+
+```bash
+python tagger.py --recalculate-only
+python tagger.py --recalculate-only --limit 100
+```
+
+Normal reruns skip model name/version combinations that already have evidence. Existing evidence remains available and approved tags are replaced with decisions derived from current profiles and thresholds.
+
 ## Model provenance
 
 Raw model score rows are retained separately from the approved final tag rows so the final decisions can be explained, reweighted, or revisited without re-running the model. This keeps model evidence available for later tuning and debugging.
