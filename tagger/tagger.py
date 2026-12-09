@@ -35,7 +35,8 @@ def main() -> int:
         database_url=args.database_url,
         execution_mode=args.execution_mode,
     )
-    logging.basicConfig(level=getattr(logging, settings.log_level), format="%(asctime)s %(levelname)s %(message)s")
+    logging_level = logging.getLevelNamesMapping().get(settings.log_level.upper(), logging.INFO)
+    logging.basicConfig(level=logging_level, format="%(asctime)s %(levelname)s %(message)s")
     if args.min_confidence is not None:
         settings = settings.__class__(
             database_url=settings.database_url,

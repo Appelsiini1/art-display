@@ -21,6 +21,10 @@ class TaggerSettings:
         limit = int(raw_limit) if raw_limit and raw_limit.strip() else 0
         if limit < 0:
             raise ValueError("TAGGER_LIMIT must be zero or a positive integer.")
+
+        raw_log_level = (os.getenv("LOG_LEVEL", "INFO") or "INFO").strip().upper()
+        log_level = raw_log_level if raw_log_level in {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "NOTSET"} else "INFO"
+
         return cls(
             database_url=database_url or os.getenv("DATABASE_URL", "postgresql://postgres:postgres@db:5432/artdisplay"),
             image_root=image_root or os.getenv("TAGGER_IMAGE_ROOT", "/images"),
@@ -28,7 +32,7 @@ class TaggerSettings:
             model_names=tuple((os.getenv("TAGGER_MODELS", "eva-02,joytag") or "eva-02,joytag").split(",")),
             min_confidence=float(os.getenv("TAGGER_MIN_CONFIDENCE", "0.5") or 0.5),
             limit=None if limit == 0 else limit,
-            log_level=os.getenv("LOG_LEVEL", "INFO") or "INFO",
+            log_level=log_level,
         )
 
 
