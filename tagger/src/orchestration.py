@@ -65,11 +65,7 @@ class TaggerOrchestrator:
     def process_image(self, image_path: str) -> str:
         logging.debug("Processing image: %s", image_path)
         root = Path(self.settings.image_root)
-        try:
-            relative = Path(image_path).resolve().relative_to(root.resolve())
-            artist_name = relative.parts[0] if len(relative.parts) > 1 else None
-        except ValueError:
-            artist_name = None
+        artist_name = extract_artist_name(self.settings.image_root, image_path)
 
         profile = resolve_artist_profile(artist_name, database_url=self.settings.database_url)
         image_id = ensure_image_record(image_path, database_url=self.settings.database_url)
@@ -170,18 +166,7 @@ class TaggerOrchestrator:
         recounted: list[str] = []
         for image in list_tagged_images(limit=limit, database_url=self.settings.database_url):
             evidence = load_raw_evidence(image["id"], database_url=self.settings.database_url)
-            grouped: dict[tuple[str, str], list[TagScore]] = {}
-            grouped_versions: dict[str, str] = {}
-            for row in evidence:
-                key = (row["model_name"], row["model_version"])
-                grouped_versions[row["model_name"]] = row["model_version"]
-                tag_score = TagScore(row["tag_name"], row["raw_score"], row["category"])
-                grouped.setdefault(key, []).append(tag_score)
-
-            predictions = tuple(
-                ModelPrediction(model_name, model_version, tuple(scores))
-                for (model_name, model_version), scores in grouped.items()
-            )
+            predictions = build_predictions_from_evidence(evidence)
 
             artist_name = image["artist_name"]
             profile = resolve_artist_profile(artist_name, database_url=self.settings.database_url)
@@ -236,3 +221,24 @@ def bootstrap_tagger(settings: TaggerSettings) -> TaggerOrchestrator:
         artist_names = sorted(entry.name for entry in root.iterdir() if entry.is_dir())
         record_discovered_artists(artist_names, database_url=settings.database_url)
     return TaggerOrchestrator(settings)
+
+
+def extract_artist_name(root: str | Path, image_path: str | Path) -> str | None:
+    try:
+        relative = Path(image_path).resolve().relative_to(Path(root).resolve())
+    except ValueError:
+        return None
+    return relative.parts[0] if len(relative.parts) > 1 else None
+
+
+def build_predictions_from_evidence(evidence: list[dict]) -> tuple[ModelPrediction, ...]:
+    grouped: dict[tuple[str, str], list[TagScore]] = {}
+    for row in evidence:
+        key = (row["model_name"], row["model_version"])
+        grouped.setdefault(key, []).append(
+            TagScore(row["tag_name"], float(row["raw_score"]), row["category"])
+        )
+    return tuple(
+        ModelPrediction(model_name, model_version, tuple(scores))
+        for (model_name, model_version), scores in grouped.items()
+    )

@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from contextlib import contextmanager
 from typing import Any, Iterable
+
+from PIL import Image
 
 try:
     import psycopg
@@ -168,14 +171,22 @@ def initialize_database(database_url: str | None = None) -> None:
 
 
 def ensure_image_record(image_path: str, *, database_url: str | None = None) -> str:
+    metadata = get_image_metadata(image_path)
     with db_connection(database_url) as conn:
         row = conn.execute("SELECT id FROM tagger_images WHERE path = %s", (image_path,)).fetchone()
         if row is not None:
-            return str(row[0])
+            image_id = str(row[0])
+            conn.execute(
+                "UPDATE tagger_images SET fingerprint = %s, width = %s, height = %s, file_hash = %s, updated_at = now() WHERE id = %s",
+                (metadata["fingerprint"], metadata["width"], metadata["height"], metadata["file_hash"], image_id),
+            )
+            conn.commit()
+            return image_id
 
         result = conn.execute(
-            "INSERT INTO tagger_images (path) VALUES (%s) RETURNING id",
-            (image_path,),
+            "INSERT INTO tagger_images (path, fingerprint, width, height, file_hash) "
+            "VALUES (%s, %s, %s, %s, %s) RETURNING id",
+            (image_path, metadata["fingerprint"], metadata["width"], metadata["height"], metadata["file_hash"]),
         ).fetchone()
         conn.commit()
         return str(result[0])
@@ -490,3 +501,31 @@ def replace_approved_tags(image_id: str, approved_tags: Iterable[tuple[str, floa
                 (image_id, canonical_tag, float(confidence), list(source_models)),
             )
         conn.commit()
+
+
+def get_image_metadata(image_path: str) -> dict[str, Any]:
+    file_hash = None
+    width = None
+    height = None
+
+    try:
+        digest = hashlib.sha256()
+        with open(image_path, "rb") as image_file:
+            for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
+                digest.update(chunk)
+        file_hash = digest.hexdigest()
+    except OSError:
+        pass
+
+    try:
+        with Image.open(image_path) as image:
+            width, height = image.size
+    except (OSError, ValueError):
+        pass
+
+    return {
+        "fingerprint": f"sha256:{file_hash}" if file_hash else None,
+        "file_hash": file_hash,
+        "width": width,
+        "height": height,
+    }
