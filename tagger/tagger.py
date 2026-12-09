@@ -23,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--min-confidence", type=float, default=None, help="Minimum confidence value for approved tag decisions.")
     parser.add_argument("--limit", type=int, default=None, help="Maximum number of images to process in a single run. Defaults to no limit.")
+    parser.add_argument("--recalculate-only", action="store_true", help="Recalculate approved tags from retained raw evidence without running models.")
     return parser
 
 
@@ -55,6 +56,10 @@ def main() -> int:
 
     LOGGER.info("Starting tagger foundation in %s mode against %s", settings.execution_mode, settings.image_root)
     orchestrator = bootstrap_tagger(settings)
+    if args.recalculate_only:
+        processed_images = orchestrator.recalculate_directory(limit=effective_limit)
+        LOGGER.info("Recalculated %s tagged images", len(processed_images))
+        return 0
     processed_images = orchestrator.process_directory(settings.image_root, limit=effective_limit)
     LOGGER.info("Processed %s images", len(processed_images))
     return 0

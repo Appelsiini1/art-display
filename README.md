@@ -107,3 +107,9 @@ docker compose -f docker-compose.yml config
 - [scanner/README.md](scanner/README.md) — ingestion pipeline and XMP processing
 - [public/README.md](public/README.md) — frontend and browser UI
 - [kiosk/README.md](kiosk/README.md) — kiosk setup and launch details
+
+To recalculate approved tags without rerunning models:
+
+```bash
+docker compose run --rm tagger python tagger.py --recalculate-only
+```
