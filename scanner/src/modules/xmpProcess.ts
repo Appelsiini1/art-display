@@ -157,6 +157,7 @@ export async function* walkXmpFiles(
     dirPatterns: Array<RegExp>;
     filePatterns: Array<RegExp>;
   },
+  globals: { running: boolean; stopScan: boolean },
 ): AsyncGenerator<string, void, unknown> {
   let entries;
   try {
@@ -171,9 +172,13 @@ export async function* walkXmpFiles(
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
     const rel = toRelPosix(scanRoot, full);
+    if (globals.stopScan) {
+      logMessage(`Scan stopped by signal, aborting walk at ${rel}`, "info");
+      return;
+    }
     if (entry.isDirectory()) {
       if (ignore && matchesAny(ignore.dirPatterns, rel)) continue;
-      yield* walkXmpFiles(full, scanRoot, ignore);
+      yield* walkXmpFiles(full, scanRoot, ignore, globals);
     } else if (entry.isFile() && /\.xmp$/i.test(entry.name)) {
       if (ignore && matchesAny(ignore.filePatterns, rel)) continue;
       yield full;

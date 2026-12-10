@@ -50,3 +50,10 @@ export async function execQuery(
     return result;
   }
 }
+
+export async function closeDbPool() {
+  if (dbContext.pool) {
+    await dbContext.pool.end();
+    dbContext.pool = null;
+  }
+}

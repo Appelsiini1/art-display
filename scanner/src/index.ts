@@ -18,6 +18,12 @@ import {
 } from "./modules/xmpProcess";
 import { startRun, finishAndPersist } from "./modules/metrics";
 
+class RuntimeGlobals {
+  running = false;
+  stopScan = false;
+}
+const globals = new RuntimeGlobals();
+
 async function reconcile(walked: Set<string>): Promise<void> {
   const dbPaths = await selectAllFingerprintPaths();
   if (dbPaths.length === 0) {
@@ -80,24 +86,25 @@ async function main() {
   logMessage("Ensuring scanner schema is present...", "info");
   await initDbTables();
 
-
-  let running = false;
   const runScan = async () => {
-    if (running) return;
-    running = true;
+    if (globals.running) return;
+    globals.running = true;
     let sweepAllowed = true;
     const walked = new Set<string>();
     try {
       try {
         startRun({ scanDir: dirArg });
       } catch (err: any) {
-        logMessage(`Metrics startRun error: ${err && err.message ? err.message : err}`, "warn");
+        logMessage(
+          `Metrics startRun error: ${err && err.message ? err.message : err}`,
+          "warn",
+        );
       }
       logMessage("Starting scan...", "info");
 
       try {
         await processFilesConcurrently(
-          walkXmpFiles(dirArg, dirArg, ignore),
+          walkXmpFiles(dirArg, dirArg, ignore, globals),
           options,
           processOne,
           walked,
@@ -125,7 +132,10 @@ async function main() {
       try {
         await finishAndPersist();
       } catch (err: any) {
-        logMessage(`Metrics finish error: ${err && err.stack ? err.stack : err}`, "warn");
+        logMessage(
+          `Metrics finish error: ${err && err.stack ? err.stack : err}`,
+          "warn",
+        );
       }
 
       if (!sweepAllowed) {
@@ -141,7 +151,7 @@ async function main() {
         }
       }
     } finally {
-      running = false;
+      globals.running = false;
       logMessage("Scan finished.", "info");
     }
   };
@@ -169,3 +179,22 @@ process.stdout.on("error", (err: any) => {
   }
   throw err;
 });
+
+async function shutdown(signal: string) {
+  console.log(`${signal} received, shutting down...`);
+  if (globals.running) {
+    globals.stopScan = true;
+    while (globals.running) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  await fingerprintWriter.close();
+  await displayFileBatchWriter.close();
+  await displayFileDeleteWriter.close();
+
+  // safety net in case something hangs
+  setTimeout(() => process.exit(1), 4000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));

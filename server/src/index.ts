@@ -6,9 +6,12 @@ import imageRoutes from "./routes/imageRoutes";
 import metadataRoutes from "./routes/metadataRoutes";
 import statisticsRoutes from "./routes/statisticsRoutes";
 import taggerRoutes from "./routes/taggerRoutes";
+import { closeDbPool } from "./modules/db/connection";
+import { type Server } from "http";
 
 const PORT = 9000;
 const app = express();
+let server: Server;
 app.locals.dbReady = 0;
 
 app.use(express.static(path.join(__dirname, "public")));
@@ -28,10 +31,29 @@ app.use(statisticsRoutes);
 app.use(taggerRoutes);
 
 initDbTables().then(() => {
-  app.listen(PORT, () => {
+  server = app.listen(PORT, () => {
     app.locals.dbReady = 1;
     logMessage(`Server online at http://localhost:${PORT}`, "info");
   });
 });
+
+function shutdown(signal: string) {
+  console.log(`${signal} received, shutting down...`);
+  server.close(async (err) => {
+    // stop accepting new connections, wait for in-flight requests
+    try {
+      await closeDbPool(); // close DB pool, queues, etc.
+    } catch (e) {
+      console.error(e);
+    }
+    process.exit(err ? 1 : 0);
+  });
+
+  // safety net in case something hangs
+  setTimeout(() => process.exit(1), 8000).unref();
+}
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
 export default app;
