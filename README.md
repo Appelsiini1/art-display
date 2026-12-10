@@ -41,6 +41,7 @@
 
 - `server/` — backend API, database logic, and safe file-serving endpoints
 - `scanner/` — metadata ingestion and reconciliation workflow
+- `tagger/` - local model driven tagging service for images
 - `public/` — static front-end assets served by the server
 - `kiosk/` — systemd-based kiosk launch configuration and scripts
 - `docs/` — repository documentation index and component links
@@ -100,6 +101,28 @@ docker compose -f docker-compose.yml config
 - [kiosk/README.md](kiosk/README.md) covers the browser startup workflow and systemd service files.
 - The server and scanner each include their own Dockerfiles and package-level build scripts.
 
+## Database Backup and Restore
+
+Regular backups are important to do. The app's database is stored in a Docker volume but the database can be dumped and restored from the dump.
+
+To backup the database, the database needs to be running. The database can then be dumped via the terminal:
+
+```bash
+ docker compose exec -T db sh -lc 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > backup.dump
+```
+
+This command saves the database into `backup.dump` file, though the location can be changed by changing the filename.
+
+To restore the database from a file created with the afformentioned command, the following set of commands can be used:
+
+```bash
+docker compose down # if database/app is running
+docker volume rm art-display_pgdata
+docker compose up -d db
+docker compose exec -T db sh -lc 'pg_restore -c --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > backup.dump
+docker compose up -d
+```
+
 ## Docs and further reading
 
 - [docs/README.md](docs/README.md) — component documentation index
@@ -107,9 +130,3 @@ docker compose -f docker-compose.yml config
 - [scanner/README.md](scanner/README.md) — ingestion pipeline and XMP processing
 - [public/README.md](public/README.md) — frontend and browser UI
 - [kiosk/README.md](kiosk/README.md) — kiosk setup and launch details
-
-To recalculate approved tags without rerunning models:
-
-```bash
-docker compose run --rm tagger python tagger.py --recalculate-only
-```
