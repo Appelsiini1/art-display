@@ -119,7 +119,7 @@ To restore the database from a file created with the afformentioned command, the
 docker compose down # if database/app is running
 docker volume rm art-display_pgdata
 docker compose up -d db
-docker compose exec -T db sh -lc 'pg_restore -c --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > backup.dump
+docker compose exec -T db sh -lc 'pg_restore -c --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < backup.dump
 docker compose up -d
 ```
 
